@@ -27,22 +27,78 @@
 
   #hint {
     position: fixed;
-    bottom: 20px;
+    bottom: 70px;
     left: 0;
     right: 0;
     text-align: center;
     color: #888;
     font-size: 1rem;
   }
+
+  #controls {
+    position: fixed;
+    bottom: 15px;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #ccc;
+    font-size: 0.95rem;
+  }
+
+  #controls input {
+    width: 4em;
+    font-size: 1rem;
+    padding: 2px 6px;
+  }
+
+  #controls button {
+    font-size: 1rem;
+    padding: 6px 14px;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    background: #4caf50;
+    color: white;
+  }
+
+  #controls button:disabled {
+    background: #666;
+    cursor: default;
+  }
+
+  #progress {
+    position: fixed;
+    top: 20px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: #888;
+    font-size: 1.2rem;
+  }
 </style>
 </head>
 <body>
+  <div id="progress"></div>
   <div id="note">do</div>
   <div id="hint">Cliquez ou appuyez sur Espace pour une nouvelle note</div>
+
+  <div id="controls">
+    <label for="interval">Secondes entre chaque note :</label>
+    <input type="number" id="interval" value="2" min="0.5" step="0.5">
+    <button id="series-btn">Lancer une série de 10 notes</button>
+  </div>
 
   <script>
     const notes = ["do", "ré", "mi", "fa", "sol", "la", "si"];
     const noteEl = document.getElementById("note");
+    const progressEl = document.getElementById("progress");
+    const intervalInput = document.getElementById("interval");
+    const seriesBtn = document.getElementById("series-btn");
+
+    let seriesRunning = false;
 
     function randomNote() {
       let next;
@@ -52,12 +108,45 @@
       noteEl.textContent = next;
     }
 
-    document.body.addEventListener("click", randomNote);
+    function manualNote() {
+      if (seriesRunning) return;
+      randomNote();
+    }
+
+    document.body.addEventListener("click", manualNote);
     document.addEventListener("keydown", (e) => {
       if (e.code === "Space") {
         e.preventDefault();
-        randomNote();
+        manualNote();
       }
+    });
+
+    seriesBtn.addEventListener("click", () => {
+      if (seriesRunning) return;
+
+      const seconds = parseFloat(intervalInput.value);
+      const delay = (isNaN(seconds) || seconds <= 0) ? 2000 : seconds * 1000;
+      const total = 10;
+      let count = 0;
+
+      seriesRunning = true;
+      seriesBtn.disabled = true;
+
+      function nextStep() {
+        count++;
+        randomNote();
+        progressEl.textContent = `Note ${count} / ${total}`;
+
+        if (count < total) {
+          setTimeout(nextStep, delay);
+        } else {
+          seriesRunning = false;
+          seriesBtn.disabled = false;
+          setTimeout(() => { progressEl.textContent = ""; }, delay);
+        }
+      }
+
+      nextStep();
     });
 
     randomNote();
